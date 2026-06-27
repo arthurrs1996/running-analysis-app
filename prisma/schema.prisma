@@ -1,0 +1,21 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Run {
+  id        String   @id @default(cuid())
+  date      DateTime
+  // Distance of the run in meters.
+  distance  Float
+  // Duration of the run in seconds.
+  duration  Int
+  notes     String?
+  createdAt DateTime @default(now())
+
+  @@index([date])
+}
