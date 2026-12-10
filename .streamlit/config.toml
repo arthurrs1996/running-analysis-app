@@ -1,0 +1,17 @@
+[server]
+address = "127.0.0.1"
+port = 8765
+enableXsrfProtection = true
+enableCORS = true
+maxUploadSize = 64
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#214f3f"
+backgroundColor = "#f7f5ef"
+secondaryBackgroundColor = "#fffdf8"
+textColor = "#132821"
+font = "sans serif"
