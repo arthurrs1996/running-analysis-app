@@ -10,7 +10,8 @@ def demo_activities(weeks: int = 16) -> list[Activity]:
     """Generate deterministic, realistic runs for the empty-state dashboard."""
 
     randomizer = random.Random(42)
-    today = datetime.now().replace(hour=7, minute=0, second=0, microsecond=0)
+    now = datetime.now()
+    today = now.replace(hour=7, minute=0, second=0, microsecond=0)
     monday = today - timedelta(days=today.weekday())
     activities: list[Activity] = []
 
@@ -33,6 +34,8 @@ def demo_activities(weeks: int = 16) -> list[Activity]:
             adjusted_pace = pace * randomizer.uniform(0.97, 1.03)
             duration_seconds = distance * adjusted_pace * 60
             started = week_start + timedelta(days=day)
+            if started > now:
+                continue
             external_id = f"demo-{week_index}-{day}"
             activities.append(
                 Activity(

@@ -1,10 +1,12 @@
 from __future__ import annotations
 
-from datetime import datetime
+from dataclasses import replace
+from datetime import datetime, timedelta
 
 import pytest
 
-from running_analysis.analytics import activity_frame, weekly_summary
+from running_analysis.analytics import activity_frame, filter_recent, weekly_summary
+from running_analysis.demo import demo_activities
 from running_analysis.models import Activity
 from running_analysis.storage import ActivityStore
 
@@ -76,3 +78,30 @@ def test_weekly_summary_fills_missing_weeks(activity: Activity) -> None:
     assert len(weekly) == 3
     assert weekly.iloc[1]["runs"] == 0
     assert weekly["distance_km"].sum() == pytest.approx(20)
+
+
+def test_recent_filter_returns_exact_calendar_week_count(
+    activity: Activity,
+) -> None:
+    first_monday = datetime(2026, 1, 5, 7, 0)
+    activities = [
+        replace(
+            activity,
+            id=f"run-{week}",
+            external_id=str(week),
+            start_time=first_monday + timedelta(weeks=week),
+        )
+        for week in range(9)
+    ]
+
+    recent = filter_recent(activity_frame(activities), weeks=8)
+
+    assert recent["week"].nunique() == 8
+    assert recent["week"].min() == first_monday.replace(hour=0) + timedelta(weeks=1)
+
+
+def test_demo_data_never_includes_future_activities() -> None:
+    activities = demo_activities()
+
+    assert activities
+    assert max(activity.start_time for activity in activities) <= datetime.now()
