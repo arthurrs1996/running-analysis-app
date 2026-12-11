@@ -53,6 +53,47 @@ st.markdown(
         border: 0;
         font-weight: 700;
     }
+    [data-testid="stSidebar"] [data-testid="stFileUploader"] button {
+        background: #fffdf8 !important;
+        color: var(--ink) !important;
+        opacity: 1;
+    }
+    [data-testid="stSidebar"] [data-testid="stFileUploader"] button * {
+        color: var(--ink) !important;
+    }
+    [data-testid="stSidebar"] .stButton button:disabled {
+        background: #d3ddd3 !important;
+        color: #32483f !important;
+        opacity: 1;
+    }
+    [data-testid="stSidebar"] .stButton button:disabled * {
+        color: #32483f !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stSelectbox"] button {
+        color: var(--ink) !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stSelectbox"] button svg {
+        display: none;
+    }
+    [data-testid="stSidebar"] [data-testid="stSelectbox"] button::after {
+        content: "▼";
+        color: var(--ink) !important;
+        display: block;
+        font-size: .8rem;
+        font-weight: 900;
+        line-height: 1;
+    }
+    [data-testid="stSidebar"] [data-testid="stWidgetLabel"] svg,
+    [data-testid="stSidebar"] [data-testid="stTooltipIcon"] svg {
+        color: #f7f5ef !important;
+        fill: #f7f5ef !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stTooltipIcon"] button {
+        background: transparent !important;
+        border: 0 !important;
+        border-radius: 50% !important;
+        padding: 2px !important;
+    }
     [data-testid="stMetric"] {
         background: var(--card);
         border: 1px solid var(--line);
@@ -62,6 +103,7 @@ st.markdown(
     }
     [data-testid="stMetricLabel"] { color: var(--muted); }
     [data-testid="stMetricValue"] { color: var(--ink); letter-spacing: -0.035em; }
+    [data-testid="stMetricDelta"] svg { display: none; }
     .hero {
         background:
           radial-gradient(circle at 85% 10%, rgba(215,243,106,.55), transparent 28%),
@@ -118,6 +160,7 @@ st.markdown(
         border: 1px solid var(--line);
         border-radius: 18px;
         padding: 6px;
+        overflow: hidden;
     }
     @media (max-width: 700px) {
         .hero { padding: 25px 22px; border-radius: 18px; }
@@ -133,8 +176,23 @@ def get_store() -> ActivityStore:
     return ActivityStore()
 
 
-def delta_label(value: float) -> str:
-    return f"{value:+.0f}% vs prior 7 days"
+def metric_delta(value: float) -> tuple[str, str]:
+    if abs(value) < 0.5:
+        return "No change vs prior 7 days", "off"
+    return f"{value:+.0f}% vs prior 7 days", "normal"
+
+
+def metric_card(
+    label: str, value: str, delta: float, help_text: str | None = None
+) -> None:
+    delta_text, delta_color = metric_delta(delta)
+    st.metric(
+        label,
+        value,
+        delta_text,
+        delta_color=delta_color,
+        help=help_text,
+    )
 
 
 def load_status(ratio: float | None) -> tuple[str, str]:
@@ -198,7 +256,10 @@ with st.sidebar:
 
     st.markdown("---")
     saved_count = store.count()
-    st.caption(f"{saved_count:,} activities saved in local SQLite")
+    if saved_count:
+        st.caption(f"{saved_count:,} activities saved in local SQLite")
+    else:
+        st.caption("Demo mode · no imports yet")
     with st.expander("Data controls"):
         st.caption("Deleting removes all imported activities from this device.")
         confirm_delete = st.checkbox("I understand")
@@ -261,29 +322,29 @@ st.markdown(
 )
 metric_columns = st.columns(4)
 with metric_columns[0]:
-    st.metric(
+    metric_card(
         "Distance",
         f'{metrics["distance"]:.1f} km',
-        delta_label(float(metrics["distance_delta"])),
+        float(metrics["distance_delta"]),
     )
 with metric_columns[1]:
-    st.metric(
+    metric_card(
         "Runs",
         f'{int(metrics["runs"])}',
-        delta_label(float(metrics["runs_delta"])),
+        float(metrics["runs_delta"]),
     )
 with metric_columns[2]:
-    st.metric(
+    metric_card(
         "Time on feet",
         f'{metrics["hours"]:.1f} hr',
-        delta_label(float(metrics["hours_delta"])),
+        float(metrics["hours_delta"]),
     )
 with metric_columns[3]:
-    st.metric(
+    metric_card(
         "Estimated load",
         f'{metrics["load"]:.0f}',
-        delta_label(float(metrics["load_delta"])),
-        help="Minutes multiplied by an intensity weight based on average heart rate.",
+        float(metrics["load_delta"]),
+        "Minutes multiplied by an intensity weight based on average heart rate.",
     )
 
 st.markdown('<div class="section-label">Training trend</div>', unsafe_allow_html=True)
@@ -294,7 +355,7 @@ trend_chart.add_trace(
         y=weekly["distance_km"],
         name="Distance",
         marker_color="#214f3f",
-        hovertemplate="%{x|%d %b}<br>%{y:.1f} km<extra></extra>",
+        hoverinfo="skip",
     ),
     secondary_y=False,
 )
@@ -306,28 +367,37 @@ trend_chart.add_trace(
         mode="lines+markers",
         line={"color": "#e9785d", "width": 3},
         marker={"size": 7, "color": "#fffdf8", "line": {"color": "#e9785d", "width": 2}},
-        hovertemplate="%{x|%d %b}<br>%{y:.0f} load<extra></extra>",
+        hoverinfo="skip",
     ),
     secondary_y=True,
 )
 trend_chart.update_layout(
     height=390,
-    margin={"l": 22, "r": 22, "t": 24, "b": 22},
+    margin={"l": 22, "r": 22, "t": 24, "b": 42},
     paper_bgcolor="#fffdf8",
     plot_bgcolor="#fffdf8",
     font={"color": "#52625c"},
-    hovermode="x unified",
+    hovermode=False,
     legend={"orientation": "h", "y": 1.12, "x": 0},
     bargap=0.28,
 )
-trend_chart.update_xaxes(showgrid=False, tickformat="%d %b")
+trend_chart.update_xaxes(
+    showgrid=False,
+    tickmode="array",
+    tickvals=weekly["week"],
+    ticktext=weekly["week"].dt.strftime("%d %b"),
+)
 trend_chart.update_yaxes(
     title_text="Distance (km)", gridcolor="#ecece5", secondary_y=False
 )
 trend_chart.update_yaxes(
     title_text="Load", showgrid=False, rangemode="tozero", secondary_y=True
 )
-st.plotly_chart(trend_chart, width="stretch", config={"displayModeBar": False})
+st.plotly_chart(
+    trend_chart,
+    width="stretch",
+    config={"displayModeBar": False, "staticPlot": True},
+)
 
 latest_ratio = None
 if not weekly.empty and not weekly["load_ratio"].dropna().empty:
@@ -389,8 +459,8 @@ with right:
         '<div class="section-label">Recent activities</div>',
         unsafe_allow_html=True,
     )
-    recent = data.head(8).copy()
-    recent["Date"] = recent["start_time"].dt.strftime("%d %b")
+    recent = data.sort_values("start_time", ascending=False).head(6).copy()
+    recent["Date"] = recent["start_time"].dt.strftime("%a, %d %b")
     recent["Run"] = recent["name"]
     recent["Distance"] = recent["distance_km"].map(lambda value: f"{value:.1f} km")
     recent["Pace"] = recent["pace_min_km"].map(format_pace)
@@ -402,7 +472,7 @@ with right:
         recent[["Date", "Run", "Distance", "Pace", "Avg HR", "Load"]],
         hide_index=True,
         width="stretch",
-        height=330,
+        height=35 * (len(recent) + 1) + 4,
     )
 
 with st.expander("How estimated load works"):

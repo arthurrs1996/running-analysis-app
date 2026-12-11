@@ -68,7 +68,8 @@ def filter_recent(frame: pd.DataFrame, weeks: int) -> pd.DataFrame:
     newest = frame["start_time"].max().normalize()
     today = pd.Timestamp(datetime.now()).normalize()
     anchor = today if newest >= today - pd.Timedelta(days=14) else newest
-    cutoff = anchor - pd.Timedelta(weeks=weeks)
+    anchor_week = anchor - pd.Timedelta(days=anchor.day_of_week)
+    cutoff = anchor_week - pd.Timedelta(weeks=weeks - 1)
     return frame.loc[frame["start_time"] >= cutoff].copy()
 
 
